@@ -1,5 +1,3 @@
-# Understanding Key Concepts
-
 Before proceeding with deployment, it's essential to understand the fundamental technologies and services involved in this guide.
 
 ## Azure Virtual Machines
