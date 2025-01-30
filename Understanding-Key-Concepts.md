@@ -23,6 +23,22 @@ Before proceeding with deployment, it's essential to understand the fundamental 
 
 **NGINX** is a high-performance web server that can also function as a reverse proxy, load balancer, and HTTP cache. It's commonly used to serve static content, manage traffic, and enhance application performance.
 
+### Key Features
+
+- **High Performance:** Capable of handling thousands of simultaneous connections with low memory usage.
+- **Reverse Proxy:** Distributes incoming traffic to multiple backend servers, improving scalability and reliability.
+- **Load Balancing:** Balances traffic across multiple servers to ensure no single server becomes a bottleneck.
+- **Caching:** Caches static content to reduce server load and improve response times.
+- **Security:** Provides robust security features, including SSL/TLS support, access control, and request filtering.
+
+### Use Cases
+
+- **Web Hosting:** Serve static websites or as a frontend to dynamic web applications.
+- **API Gateway:** Manage and route API requests efficiently.
+- **Load Balancing:** Distribute traffic across multiple application servers to enhance availability and scalability.
+- **SSL Termination:** Handle SSL/TLS encryption and decryption, offloading this task from backend servers.
+
+
 ## MongoDB
 
 **MongoDB** is a NoSQL, open-source database that stores data in flexible, JSON-like documents. It's designed for scalability and performance, making it ideal for modern applications.
