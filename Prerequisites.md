@@ -1,5 +1,3 @@
-# Prerequisites
-
 Before diving into the deployment process, ensure you have the following:
 
 - **Azure Account:** Sign up for an Azure account if you don't have one. [Sign Up Here](https://azure.microsoft.com/en-us/free/)
