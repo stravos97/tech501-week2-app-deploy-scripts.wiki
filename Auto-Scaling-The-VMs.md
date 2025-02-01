@@ -1,323 +1,356 @@
-## Creating a Virtual Machine Scale Set
+# Creating a Virtual Machine Scale Set (VMSS)
 
-**Virtual Machine Scale Sets (VMSS)** allow you to deploy and manage a set of identical VMs, ensuring high availability and scalability for your applications. VMSS automatically increases or decreases the number of VM instances based on demand or predefined schedules.
+Virtual Machine Scale Sets (VMSS) let you deploy and manage a group of identical VMs. They ensure high availability and scalability by automatically increasing or decreasing the number of instances based on demand or schedules.
 
-### Why Use a Virtual Machine Scale Set?
+---
 
-- **Scalability:** Automatically scale the number of VMs based on application load.
-- **High Availability:** Distribute VMs across multiple availability zones to ensure reliability.
-- **Cost-Efficiency:** Pay only for the resources you use by scaling in and out as needed.
-- **Simplified Management:** Manage a group of VMs as a single entity.
+## Why Use a Virtual Machine Scale Set?
 
-### Parameters File Overview
+- **Scalability:**  
+    Automatically adjust the number of VMs according to your application load.
+    
+- **High Availability:**  
+    Distribute VM instances across multiple availability zones to improve reliability.
+    
+- **Cost-Efficiency:**  
+    Only pay for the resources you need by scaling in and out as required.
+    
+- **Simplified Management:**  
+    Manage a group of VMs as a single entity using a scale set model.
+    
 
-The parameters file provides specific values for the template's configurable inputs, ensuring the deployment aligns with the desired environment and requirements:
+---
 
-- **Location:** Deploys resources to the `uksouth` Azure region.
-- **OS Disk Type:** Uses `StandardSSD_LRS` for OS disks, balancing performance and cost.
+## Parameters File Overview
+
+The parameters file customizes the deployment template. Key parameters include:
+
+- **Location:**  
+    Deploy resources in the **uksouth** Azure region.
+    
+- **OS Disk Type:**  
+    Uses **StandardSSD_LRS** to balance performance and cost.
+    
 - **Networking:**
-    - **Virtual Network ID and Name:** References an existing VNet named `tech501-haashim-2-subnet-vnet`.
-    - **Subnet:** Utilizes the `public-subnet` within the specified VNet.
-    - **Network Security Group (NSG):** Applies security rules from `tech501-haashim-sparta-app-allow-http-ssh-3000` to control inbound traffic (e.g., HTTP and SSH).
+    
+    - **Virtual Network:** References an existing VNet (e.g., `tech501-haashim-2-subnet-vnet`).
+    - **Subnet:** Uses the `public-subnet` within that VNet.
+    - **Network Security Group (NSG):** Applies rules from `tech501-haashim-sparta-app-allow-http-ssh-3000` to control inbound HTTP and SSH traffic.
 - **Load Balancer:**
+    
     - **Name:** `tech501-haashim-sparta-app-lb`
     - **Backend Pool Name:** `bepool`
-    - **Ports:** Frontend and backend ports set to `80` for HTTP traffic.
-    - **Protocol:** Uses `Tcp` for load balancing rules.
-    - **NAT Rule Ports:** Starts at `50000` to facilitate SSH access to VMs.
+    - **Ports:**
+        - Frontend & backend ports: **80** (HTTP)
+        - NAT Rule Ports: Starting at **50000** (for SSH access)
+    - **Protocol:** TCP
 - **VM Scale Set:**
+    
     - **Name:** `tech501-haashim-sparta-app-vmss`
-    - **Instance Count:** Starts with `2` instances.
-    - **Instance Size:** Utilizes `Standard_B1s` VMs for cost-effective performance.
-    - **Zones:** Distributes VMs across zones `1`, `2`, and `3`.
-    - **Scaling Policies:** Sets up rules to scale based on CPU usage, with a minimum of `2` and a maximum of `3`instances.
-    - **Upgrade Policy:** Set to `Manual` for controlled updates.
+    - **Instance Count:** Starts with **2 instances**
+    - **Instance Size:** **Standard_B1s** for cost-effective performance
+    - **Zones:** Distributes VMs across zones **1, 2, and 3**
+    - **Scaling Policies:**
+        - **Auto Scaling:** Minimum 2 and maximum 3 instances
+        - **Scale-Out Rule:** Triggered by CPU usage exceeding 75%
+        - **Scale-In Rule:** Triggered by CPU usage dropping below 20%
+    - **Upgrade Policy:** Set to **Manual** for controlled updates.
 - **Admin Credentials:**
+    
     - **Username:** `adminuser`
-    - **SSH Key:** Select **`tech-501-haashim-az-key`** from the Azure store.
+    - **SSH Key:** Use `tech-501-haashim-az-key` from the Azure store.
 - **Health Extension:**
-    - **Protocol:** `http`
-    - **Port:** `80`
-    - **Request Path:** `/` for health checks.
+    
+    - **Protocol:** HTTP
+    - **Port:** 80
+    - **Request Path:** `/`  
+        Monitors application health via periodic HTTP checks.
 - **Auto Repairs Policy:**
-    - **Enabled:** `true`
-    - **Grace Period:** `PT10M` (10 minutes) before initiating repairs.
+    
+    - **Enabled:** true
+    - **Grace Period:** 10 minutes (`PT10M`) before initiating repairs
     - **Action:** Replace faulty instances.
-- **User Data:**
-    - **Value:** Encoded script (`IyEvYmluL2Jhc2gKCmNkIC9yZXBvL2FwcAoKcG0yIHN0YXJ0IGFwcC5qcw==`) which decodes to:
-        
-        
-        `#!/bin/bash  cd /repo/app  pm2 start app.js`
-        
-    - **Purpose:** Navigates to the application directory and starts the application using PM2, a Node.js process manager.
-
-### Step-by-Step Guide to Creating the VM Scale Set
-
-#### Prerequisites
-
-- **Existing Virtual Network (VNet):** Ensure you have a VNet named `tech501-haashim-2-subnet-vnet` with a subnet named `public-subnet`.
-- **Network Security Group (NSG):** Ensure the NSG `tech501-haashim-sparta-app-allow-http-ssh-3000` exists with appropriate inbound rules.
-- **Load Balancer:** A new load balancer will be created as part of this setup.
-- **User Data Script:** Ensure the `sparta-app-first-deploy.sh` script is prepared and encoded if necessary.
-
-#### 1. Orchestration
-
-A scale set has a **"scale set model"** that defines the attributes of virtual machine instances, such as size, number of data disks, and more. As the number of instances in the scale set changes, new instances are added or removed based on this model.
-
-**Recommendation:** Choose **Uniform** orchestration mode for most applications to take advantage of simplified scaling and management.
-
-#### 2. Create a New Load Balancer
-
-Instead of selecting an existing load balancer, we'll create a new one specifically for the VM Scale Set.
-
-1. **Navigate to Azure Portal:**
+- **User Data (Custom Script):**
     
-    - Open [Azure Portal](https://portal.azure.com/) and sign in.
-2. **Create a New Load Balancer:**
+        
+        `#!/bin/bash cd /repo/app pm2 start app.js`
+        
+    - **Purpose:** Navigates to the application directory and starts the app using PM2.
+
+---
+
+## Step-by-Step Guide to Creating the VM Scale Set
+
+### Prerequisites
+
+- **Existing Virtual Network (VNet):**  
+    A VNet named `tech501-haashim-2-subnet-vnet` with a subnet called `public-subnet`.
     
-    - Click on **"Create a resource"** in the upper left corner.
-    - Search for **"Load Balancer"** and select it.
-    - Click **"Create"**.
-3. **Load Balancer Configuration:**
+- **Network Security Group (NSG):**  
+    Ensure `tech501-haashim-sparta-app-allow-http-ssh-3000` exists with inbound rules for HTTP and SSH.
+    
+- **Load Balancer:**  
+    A new load balancer will be created as part of the setup.
+    
+- **User Data Script:**  
+    Prepare and encode your startup script (e.g., `sparta-app-first-deploy.sh`).
+    
+
+---
+
+### 1. Orchestration Mode
+
+- **Uniform Orchestration Mode:**  
+    Use Uniform mode to take advantage of simplified scaling and management.  
+    _The scale set model defines attributes (e.g., VM size, disk configuration) for all instances, and scaling is handled automatically._
+
+---
+
+### 2. Create a New Load Balancer
+
+#### **A. Navigate to the Azure Portal**
+
+1. Sign in to the Azure Portal.
+2. Click **"Create a resource"** in the upper left corner.
+3. Search for **"Load Balancer"** and select it.
+4. Click **"Create"**.
+
+#### **B. Configure the Load Balancer**
+
+- **Basic Settings:**
     
     - **Name:** `tech501-haashim-sparta-app-lb`
     - **SKU:** Standard
     - **Type:** Public
-    - **Frontend IP Configuration:**
-        - **Name:** `PublicIPAddress`
-        - **IP Version:** IPv4
-        - **Public IP Address:** Create a new public IP or select an existing one.
-4. **Backend Pool Configuration:**
+- **Frontend IP Configuration:**
+    
+    - **Name:** PublicIPAddress
+    - **IP Version:** IPv4
+    - **Public IP Address:** Create a new public IP or select an existing one.
+- **Backend Pool Configuration:**
     
     - **Name:** `bepool`
-    - **Add VMs:** Leave empty for now; it will be associated with the VM Scale Set later.
-5. **Configure Health Probes:**
+    - _Leave empty initially; it will be associated with the VM Scale Set later._
+- **Health Probes:**
     
     - **Name:** `healthprobe`
     - **Protocol:** HTTP
-    - **Port:** `80`
+    - **Port:** 80
     - **Path:** `/`
     - **Interval:** 15 seconds
     - **Unhealthy Threshold:** 2
-6. **Configure Load Balancing Rules:**
+- **Load Balancing Rules:**
     
     - **Name:** `httpRule`
-    - **Frontend IP Address:** Select `PublicIPAddress`.
+    - **Frontend IP Address:** Select PublicIPAddress.
     - **Backend Pool:** Select `bepool`.
     - **Protocol:** TCP
-    - **Frontend Port:** `80`
-    - **Backend Port:** `80`
+    - **Frontend Port:** 80
+    - **Backend Port:** 80
     - **Health Probe:** Select `healthprobe`.
-    - **Idle Timeout (minutes):** 5
+    - **Idle Timeout:** 5 minutes
     - **Enable Floating IP:** Disabled
-7. **Configure NAT Rules for SSH Access:**
+- **NAT Rules for SSH Access:**
     
     - **Name:** `SSH_NAT`
-    - **Frontend IP Address:** Select `PublicIPAddress`.
+    - **Frontend IP Address:** Select PublicIPAddress.
     - **Protocol:** TCP
-    - **Frontend Port Range:** `50000-50099`
-    - **Backend Port:** `22`
-    - **Enable TCP Reset:** Enabled
-8. **Review and Create:**
+    - **Frontend Port Range:** 50000–50099
+    - **Backend Port:** 22
+    - **TCP Reset:** Enabled
+
+#### **C. Review and Create**
+
+- Review your load balancer settings.
+- Click **"Create"** to deploy the load balancer.
+
+> **Explanation:**  
+> The load balancer distributes incoming HTTP traffic across VM instances, uses health probes to monitor instance health, and employs NAT rules to enable secure SSH access without exposing each VM directly to the Internet.
+
+---
+
+### 3. Configure Network Interface (NIC) Settings for the Scale Set
+
+- **Subnet Configuration:**
     
-    - Review all settings.
-    - Click **"Create"** to deploy the load balancer.
-
-**Explanation:**
-
-- **Load Balancer:** Distributes incoming HTTP traffic across VM instances.
-- **Health Probes:** Monitor the health of VMs to ensure traffic is only sent to healthy instances.
-- **NAT Rules:** Facilitate SSH access to individual VMs within the scale set without exposing them directly to the internet.
-
-#### 3. Configure Network Interface Settings for the NIC
-
-1. **Edit Network Interface (NIC) Settings:**
+    - **Subnet:** Assign the `public-subnet` (address range: 10.0.2.0/24) so that VM instances can communicate and access necessary resources.
+- **Associate NSG:**
     
-    - Navigate to the **Network Interfaces** section in the Azure Portal.
-    - Select the NIC associated with the VM Scale Set or proceed to configure it during the VM Scale Set creation.
-2. **Subnet Configuration:**
+    - **NSG Name:** `tech501-haashim-sparta-app-allow-http-ssh-3000`
+    - In the NIC settings, under **"Network security group"**, choose the existing NSG.
+
+> **Explanation:**  
+> This ensures that only HTTP and SSH traffic is allowed as defined in your NSG rules.
+
+---
+
+### 4. Configure Instance Details
+
+- **License Type:**  
+    Select **"Other"** when your VM does not require a specific license.
+
+> **Explanation:**  
+> Choosing the proper license type ensures compliance and correct billing.
+
+---
+
+### 5. Define the Scaling Policy
+
+- **Scaling Mode:** Auto
     
-    - **Subnet:** Change to `public-subnet` with the address range `10.0.2.0/24`.
-    - **Explanation:** Ensures that the VM instances are placed within the correct subnet, allowing them to communicate with each other and access necessary resources.
-3. **Associate Network Security Group (NSG):**
+- **Scaling Rules:**
     
-    - **Name:** `tech501-haashim-sparta-app-allow-http-ssh-3000`
-        
-    - **Steps:**
-        
-        - In the NIC settings, go to **"Network security group"**.
-        - Select **"Advanced"**.
-        - Choose the existing NSG `tech501-haashim-sparta-app-allow-http-ssh-3000` from the dropdown.
-    - **Explanation:** Applies security rules to control inbound traffic, ensuring only HTTP and SSH traffic is allowed.
-        
-
-#### 4. Instance Details
-
-1. **License Type:**
-    - **Selection:** Choose **"Other"**.
-    - **Explanation:** Selecting the appropriate license type ensures compliance and correct billing. "Other" is used when the VM does not require a specific license or when using custom licensing.
-
-#### 5. Scaling Policy
-
-1. **Choose Scaling Policy:**
+    - **Minimum Instances:** 2
+    - **Maximum Instances:** 3
+- **Scale-Out Rule:**
     
-    - **Option:** **Auto**
-    - **Explanation:** Allows Azure to automatically adjust the number of VM instances based on predefined rules and metrics, ensuring optimal performance and cost-efficiency.
-2. **Configure Scaling Rules:**
+    - **Condition:** CPU usage > 75%
+    - **Action:** Increase instance count (e.g., adjustment of +1)
+    - **Cooldown:** 300 seconds
+- **Scale-In Rule:**
     
-    - **Minimum Instances:** `2`
-        
-    - **Maximum Instances:** `3`
-        
-    - **Scale-Out Rule:**
-        
-        - **Condition:** CPU usage exceeds `75%`
-        - **Action:** Scale out to `3` instances.
-    - **Scale-In Rule:**
-        
-        - **Condition:** CPU usage drops below `20%`
-        - **Action:** Scale in to `2` instances.
-    - **Example:**
-        
-        
-        `scalingRules:   scaleOut:     threshold: 75     direction: increase     adjustment: +1     cooldown: 300   scaleIn:     threshold: 20     direction: decrease     adjustment: -1     cooldown: 300`
-        
-    - **Explanation:** These rules ensure that your application can handle increased load by adding more instances when CPU usage is high and reducing instances when the load decreases, optimizing both performance and costs.
-        
+    - **Condition:** CPU usage < 20%
+    - **Action:** Decrease instance count (e.g., adjustment of –1)
+    - **Cooldown:** 300 seconds
 
-#### 6. Health
+> **Explanation:**  
+> These rules allow the application to handle increased load by scaling out and reduce costs by scaling in when demand decreases.
 
-1. **Enable Application Health Monitoring:**
+---
+
+### 6. Health Monitoring and Auto Repairs
+
+- **Enable Application Health Monitoring:**  
+    Ensures that health checks (HTTP on port 80 with path `/`) keep track of the VM instances’ performance.
     
-    - **Setting:** Selected
-    - **Explanation:** Monitors the health of your application to ensure it is running smoothly. If the application becomes unhealthy, Azure can take corrective actions automatically.
-2. **Configure Recovery Settings:**
+- **Configure Auto Repairs:**
     
-    - **Enable Automatic Repairs:** `true`
-        
-    - **Grace Period:** `PT10M` (10 minutes)
-        
-    - **Action:** Replace faulty instances.
-        
-    - **Explanation:** If a VM instance becomes unhealthy, Azure waits for 10 minutes before attempting to repair or replace it, ensuring minimal disruption to your application.
-        
+    - **Enabled:** true
+    - **Grace Period:** PT10M (10 minutes)
+    - **Action:** Replace faulty instances
 
-#### 7. Reimaging VM Scale Set Instances
+> **Explanation:**  
+> If an instance becomes unhealthy, Azure waits for 10 minutes before automatically repairing or replacing it, minimizing downtime.
 
-1. **Reimaging the Instances:**
-    - **Instances to Reimage:**
-        
-        - `tech501-haashim-sparta-app-vmss2_0`
-        - `tech501-haashim-sparta-app-vmss2_1`
-    - **Reason for Reimaging:**
-        
-        - The user script `pm2 start app.js` only runs once when instances are first created. If instances are stopped and started again, the script does not execute automatically because `npm run` isn't being run in the correct directory. Reimaging ensures that the instances are in a healthy state with the necessary startup scripts executed properly.
-        - **Alternative Fix:** Enable the **Autohealing** option to automatically detect and remediate unhealthy instances without manual intervention.
-    - **Steps to Reimage:**
-        
-        1. Navigate to the **VM Scale Set** `tech501-haashim-sparta-app-vmss2` in the Azure Portal.
-        2. Select **Instances**.
-        3. Choose the instance `tech501-haashim-sparta-app-vmss2_0` and click **Reimage**.
-        4. Repeat the process for the instance `tech501-haashim-sparta-app-vmss2_1`.
-        5. Confirm the reimaging process when prompted.
-    - **Explanation:** Reimaging refreshes the VM instances, ensuring that the startup scripts are executed correctly, and the instances return to a healthy state.
-        
+---
 
-#### 8. SSHing into the Load Balancer
+### 7. Reimaging VM Scale Set Instances
 
-1. **SSH Access via Load Balancer:**
-    - **Why SSH Through Load Balancer:**
-        - Direct SSH access to individual VM instances in a scale set is not recommended due to security concerns and the dynamic nature of scale sets. Instead, SSHing through the load balancer using NAT rules ensures secure and managed access.
-    - **Steps to SSH into VM Instances via Load Balancer:**
-        1. Obtain the **Public IP Address** of the load balancer `tech501-haashim-sparta-app-lb` from the Azure Portal.
-        2. Determine the **NAT Port** assigned to the specific VM instance. For example, instance `tech501-haashim-sparta-app-vmss2_0` might use port `50000`, and `tech501-haashim-sparta-app-vmss2_1`might use port `50001`.
-        3. Use the following SSH command, replacing `<Load_Balancer_Public_IP>`, `<NAT_Port>`, and `<Username>` accordingly:
-            
-            
-            `ssh adminuser@<Load_Balancer_Public_IP> -p <NAT_Port>`
-            
-            - **Example:**
-                
-                
-                `ssh adminuser@52.174.34.12 -p 50000`
-                
-    - **Explanation:** SSHing through the load balancer using NAT ports provides controlled and secure access to individual VM instances without exposing them directly to the internet.
-
-#### 9. Deallocating and Reimaging Unhealthy Instances
-
-1. **Identify Unhealthy Instances:**
+- **When to Reimage:**  
+    If the startup script (e.g., `pm2 start app.js`) runs only once and isn’t re-executed on stop/start, reimaging ensures that the VM instances initialize correctly.
     
-    - Navigate to the **VM Scale Set** `tech501-haashim-sparta-app-vmss2` in the Azure Portal.
-    - Check the **Instance Health** status to identify any unhealthy VMs.
-2. **Deallocate and Reimage Unhealthy Instances:**
+- **Steps to Reimage:**
     
-    - **Steps:**
-        1. Select the unhealthy instance (e.g., `tech501-haashim-sparta-app-vmss2_0`).
-        2. Click on **"Stop"** to deallocate the VM.
-        3. Once deallocated, click on **"Reimage"** to refresh the VM instance.
-        4. Confirm the reimaging process when prompted.
-    - **Explanation:** Deallocating and reimaging resets the VM instance, ensuring that it returns to a healthy state with all startup scripts executed correctly.
+    1. Navigate to the VM Scale Set (e.g., `tech501-haashim-sparta-app-vmss2`) in the Azure Portal.
+    2. Under **Instances**, select an instance (e.g., `tech501-haashim-sparta-app-vmss2_0`).
+    3. Click **"Reimage"** and confirm.
+    4. Repeat for additional instances as needed.
 
-#### 10. How to Delete the VM Scale Set
+> **Alternative Fix:**  
+> Enable Autohealing to automatically detect and remediate unhealthy instances.
 
-1. **Navigate to the VM Scale Set:**
-    
-    - Open the Azure Portal and go to the **Resource Group** containing the VM Scale Set.
-    - Select the **Virtual Machine Scale Set** `tech501-haashim-sparta-app-vmss`.
-2. **Delete the VM Scale Set:**
-    
-    - Click on **"Delete"** at the top of the VM Scale Set overview page.
-        
-    - Confirm the deletion by typing the VM Scale Set name when prompted.
-        
-    - **Explanation:** Deleting the VM Scale Set removes all associated VM instances and resources, ensuring that no unnecessary resources continue to incur costs.
-        
+---
 
-#### 11. How to Delete the Load Balancer
+### 8. SSH Access via the Load Balancer
 
-1. **Navigate to the Load Balancer:**
+- **Why Use NAT via the Load Balancer?**  
+    Direct SSH access to individual VM instances is not recommended. Using NAT rules via the load balancer provides controlled and secure access.
     
-    - Open the Azure Portal and go to the **Resource Group** containing the load balancer.
-    - Select the **Load Balancer** `tech501-haashim-sparta-app-lb`.
-2. **Delete the Load Balancer:**
+- **Steps to SSH:**
     
-    - Click on **"Delete"** at the top of the Load Balancer overview page.
+    1. Obtain the Public IP of the load balancer (`tech501-haashim-sparta-app-lb`).
+    2. Determine the NAT port assigned for the desired instance (e.g., port 50000 for `tech501-haashim-sparta-app-vmss2_0`).
+    3. Use the SSH command:
         
-    - Confirm the deletion by typing the Load Balancer name when prompted.
         
-    - **Explanation:** Deleting the load balancer ensures that all associated frontend IP configurations, backend pools, health probes, load balancing rules, and NAT rules are removed, preventing any unintended traffic routing or costs.
+        `ssh adminuser@<Load_Balancer_Public_IP> -p <NAT_Port>`
+        
+        _Example:_
+        
+        
+        `ssh adminuser@52.174.34.12 -p 50000`
         
 
-### Verifying the VM Scale Set Deployment
+> **Explanation:**  
+> SSH through the load balancer ensures secure access without exposing the VMs directly to the Internet.
 
-1. **Monitor Deployment:**
-    
-    - Navigate to the **Resource Group** in the Azure Portal.
-    - Locate the **VM Scale Set** `tech501-haashim-sparta-app-vmss`.
-    - Check the **Instances** to ensure that two VM instances are running.
-2. **Test Load Balancer:**
-    
-    - Obtain the **Public IP Address** of the load balancer `tech501-haashim-sparta-app-lb`.
-    - Open a web browser and navigate to `http://<Load_Balancer_Public_IP>/`.
-    - The application should load, and traffic should be distributed across the VM instances in the scale set.
-3. **Verify Scaling Policies:**
-    
-    - **Simulate Load:**
-        - Use tools like Apache Bench to generate CPU load on the VMs.
-    - **Monitor Scaling:**
-        - Observe the **Instance Count** in the VM Scale Set to ensure it scales out to three instances when CPU usage exceeds `75%`.
-        - Reduce the load and verify that it scales back in to two instances when CPU usage drops below `20%`.
-4. **Health Checks:**
-    
-    - Ensure that the health extension is correctly monitoring the application.
-    - Verify that any unhealthy VM instances are automatically repaired or replaced according to the auto repairs policy.
+---
 
-### Summary of Key Configurations
+### 9. Deallocating and Reimaging Unhealthy Instances
+
+- **Identify Unhealthy Instances:**  
+    Check the health status in the VM Scale Set overview.
+    
+- **Deallocate and Reimage:**
+    
+    1. Select the unhealthy instance.
+    2. Click **"Stop"** to deallocate it.
+    3. Click **"Reimage"** to refresh the instance.
+    4. Confirm the reimaging process.
+
+> **Explanation:**  
+> This process resets the VM instance to a healthy state and ensures that all startup scripts run correctly.
+
+---
+
+### 10. Deleting the VM Scale Set
+
+- **Steps:**
+    1. Navigate to the Resource Group containing the scale set.
+    2. Select the VM Scale Set (`tech501-haashim-sparta-app-vmss`).
+    3. Click **"Delete"** at the top.
+    4. Confirm deletion by typing the scale set name.
+
+> **Explanation:**  
+> Deleting the VM Scale Set removes all associated instances and resources, preventing unnecessary charges.
+
+---
+
+### 11. Deleting the Load Balancer
+
+- **Steps:**
+    1. Navigate to the Resource Group with the load balancer.
+    2. Select the load balancer (`tech501-haashim-sparta-app-lb`).
+    3. Click **"Delete"** and confirm by typing the load balancer name.
+
+> **Explanation:**  
+> Removing the load balancer clears all related configurations (frontend IPs, backend pools, health probes, etc.) and stops any unintended traffic routing.
+
+---
+
+### 12. Verifying the VM Scale Set Deployment
+
+- **Monitor Deployment:**  
+    In the Resource Group, locate `tech501-haashim-sparta-app-vmss` and verify that two instances are running.
+    
+- **Test the Load Balancer:**
+    
+    1. Obtain the Public IP of `tech501-haashim-sparta-app-lb`.
+    2. Open a browser and navigate to `http://<Load_Balancer_Public_IP>/`.
+    3. Confirm that the application loads and that traffic is balanced across the VMs.
+- **Verify Scaling Policies:**
+    
+    1. Simulate load (e.g., using Apache Bench) to push CPU usage above 75%.
+    2. Observe that the scale set increases the instance count to three.
+    3. Remove load and verify that the scale set scales back in to two instances.
+- **Health Checks:**  
+    Ensure that the health extension is monitoring the application and that auto repairs are replacing unhealthy instances as configured.
+    
+
+---
+
+## Summary of Key Configurations
 
 - **Orchestration Mode:** Uniform for simplified management and scaling.
-- **Scaling Policy:** Auto with rules to scale out to `3` instances at `75%` CPU and scale in to `2` instances at `20%` CPU.
-- **Load Balancer:** Newly created `tech501-haashim-sparta-app-lb` with backend pool `bepool` and NAT rules for SSH access.
-- **Networking:** VMs placed in `public-subnet` with NSG `tech501-haashim-sparta-app-allow-http-ssh-3000`.
-- **Health Monitoring:** Enabled application health checks and automatic repairs to maintain VM integrity.
-- **User Data Script:** Automates application startup using PM2 upon VM provisioning.
-- **SSH Key:** Selected **`tech-501-haashim-az-key`** from the Azure store for secure access.
+- **Scaling Policy:**
+    - Auto scaling between 2 and 3 instances based on CPU thresholds (75% for scale-out, 20% for scale-in).
+- **Load Balancer:**
+    - `tech501-haashim-sparta-app-lb` with a backend pool (`bepool`), health probes, and NAT rules for SSH.
+- **Networking:**
+    - VM instances are placed in the `public-subnet` and secured with the NSG `tech501-haashim-sparta-app-allow-http-ssh-3000`.
+- **Health Monitoring & Auto Repairs:**
+    - Health extension on port 80 and auto repair enabled with a 10-minute grace period.
+- **User Data Script:**
+    - Automates application startup using PM2.
+- **Admin Credentials:**
+    - Uses the SSH key `tech-501-haashim-az-key` for secure access.
