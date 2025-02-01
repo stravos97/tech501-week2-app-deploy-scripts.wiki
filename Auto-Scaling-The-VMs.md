@@ -1,9 +1,3 @@
-# Creating a Virtual Machine Scale Set (VMSS)
-
-Virtual Machine Scale Sets (VMSS) let you deploy and manage a group of identical VMs as a single resource. They ensure high availability and scalability by automatically increasing or decreasing the number of instances based on demand or schedules.
-
----
-
 ## Why Use a Virtual Machine Scale Set?
 
 - **Scalability:**  
