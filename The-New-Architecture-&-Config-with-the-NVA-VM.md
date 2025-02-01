@@ -52,7 +52,7 @@ The goal is to keep the database (DB) private and secure while still allowing th
     
     - **VM #1 (App VM) in the Public Subnet:**
         - Runs Ubuntu, Node.js, NGINX, etc.
-        - NSG allows inbound traffic on ports 22 and 80 (and optionally 3000).
+        - NSG allows inbound traffic on ports 22 and 80.
         - Has a Public IP for external access.
     - **VM #2 (NVA/Bastion) in the DMZ Subnet:**
         - A Linux VM with IP forwarding enabled (both in Azure’s NIC settings and in the OS via sysctl).
