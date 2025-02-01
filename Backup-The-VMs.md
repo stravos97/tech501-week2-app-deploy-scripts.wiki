@@ -1,35 +1,36 @@
 
-## Creating and Using VM Images
+## 3. Creating and Using VM Images
 
-Creating VM images allows you to replicate your configured VMs quickly, ensuring consistency across deployments.
+Using VM images allows you to quickly replicate a configured VM, ensuring consistency across deployments.
 
-1. **Capture VM Image:**
-    
-    - **Steps:**
-        - Navigate to the **first app VM** in the Azure Portal.
-        - Click on **"Capture"** from the top menu.
-        - **Options:**
-            - **Image Name:** `tech501-haashim-app-image`
-            - **Resource Group:** Choose an existing group or create a new one.
-            - **Select:** "No, capture only a managed image" (uncheck the gallery option).
-            - **Generalize:** Ensure the VM is generalized (deprovisioned) by running `sudo waagent -deprovision+user` before capturing.
-    - **Explanation:** Capturing an image creates a template of the VM's OS and installed software, which can be used to deploy new VMs with the same configuration.
-2. **Create New VM from Image:**
-    
-    - **Steps:**
-        - Go to the **Images** section in the Azure Portal.
-        - Select the **captured image** `tech501-haashim-app-image`.
-        - Click **"Create VM"**.
-    - **Configuration Details:**
-        - **Virtual Machine Name:** `tech501-haashim-new-app-vm`
-        - **Region:** Same as the image.
-        - **Size:** Standard B1s
-        - **Authentication Type:** SSH public key
-        - **SSH Key:** Use existing SSH key.
-        - **Networking:** Assign to the appropriate subnet and NSG.
-    - **Explanation:** Deploying from an image ensures that the new VM has the same setup as the original, including installed software and configurations.
-3. **Benefits of Using VM Images:**
-    
-    - **Consistency:** Ensures all VMs have identical configurations.
-    - **Speed:** Rapid deployment without manual setup.
-    - **Scalability:** Easily scale out by deploying multiple VMs from the same image.
+### **Capture a VM Image**
+
+1. **Navigate to the App VM:**  
+    In the Azure Portal, select your first application VM.
+2. **Capture the Image:**
+    - Click **"Capture"** in the top menu.
+    - **Image Name:** `tech501-haashim-app-image`
+    - **Resource Group:** Choose an existing group or create a new one.
+    - **Capture Type:** Select **"No, capture only a managed image"** (uncheck gallery options).
+    - **Generalize the VM:** Run `sudo waagent -deprovision+user` to prepare the VM for imaging.
+
+### **Create a New VM from the Captured Image**
+
+1. **Go to the Images Section:**  
+    In the Azure Portal, navigate to **Images**.
+2. **Select Your Image:**  
+    Choose `tech501-haashim-app-image` and click **"Create VM"**.
+3. **Configure the New VM:**
+    - **Name:** `tech501-haashim-new-app-vm`
+    - **Region:** Use the same region as the image.
+    - **Size:** Standard B1s.
+    - **Authentication:** SSH public key (reuse your existing SSH key).
+    - **Networking:** Assign the VM to the appropriate subnet and NSG.
+4. **Outcome:**  
+    The new VM inherits the same OS configuration and installed software as the original.
+
+### **Benefits of Using VM Images**
+
+- **Consistency:** All VMs have identical configurations.
+- **Speed:** Rapid deployment without repetitive manual setup.
+- **Scalability:** Easily scale out by deploying multiple VMs from the same image.
