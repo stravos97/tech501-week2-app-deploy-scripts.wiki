@@ -1,20 +1,3 @@
-## Why Use a Virtual Machine Scale Set?
-
-- **Scalability:**  
-    Automatically adjust the number of VMs according to your application load.
-    
-- **High Availability:**  
-    Distribute VM instances across multiple availability zones to improve reliability.
-    
-- **Cost-Efficiency:**  
-    Only pay for the resources you need by scaling in and out as required.
-    
-- **Simplified Management:**  
-    Manage a group of VMs as a single entity using a scale set model.
-    
-
----
-
 ## Architecture Overview
 
 ### 1. Core Concept
@@ -83,6 +66,23 @@ A **Virtual Machine Scale Set (VMSS)** is a service that enables you to deploy
 
 - **Secure Access:**  
     All VM instances are accessed using the SSH key **tech-501-haashim-az-key** and the username **adminuser**, ensuring secure, key-based authentication.
+
+---
+
+## Why Use a Virtual Machine Scale Set?
+
+- **Scalability:**  
+    Automatically adjust the number of VMs according to your application load.
+    
+- **High Availability:**  
+    Distribute VM instances across multiple availability zones to improve reliability.
+    
+- **Cost-Efficiency:**  
+    Only pay for the resources you need by scaling in and out as required.
+    
+- **Simplified Management:**  
+    Manage a group of VMs as a single entity using a scale set model.
+    
 
 ---
 
