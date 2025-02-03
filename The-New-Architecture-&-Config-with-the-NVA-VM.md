@@ -141,89 +141,41 @@ Below are detailed steps to set up the environment.
     Validate the settings and click **“Create”**.
     
 
----
-
-### **Step 2. Create and Associate Network Security Groups (NSGs)**
-
-#### **A. Create the NSGs**
-
-1. **Navigate to NSGs:**  
-    Search for **“Network security groups”** in the Azure portal.
-    
-2. **Create NSG for Public Subnet:**
-    
-    - Click **“+ Create”**.
-    - **Basics:**
-        - **Resource Group:** `tech501`
-        - **Name:** `tech501-public-nsg`
-        - **Region:** UK South
-    - Click **“Review + create”**, then **“Create”**.
-3. **Repeat for DMZ and Private Subnets:**
-    
-    - Create `tech501-dmz-nsg` for the DMZ subnet.
-    - Create `tech501-private-nsg` for the private subnet.
-
-#### **B. Configure Inbound Security Rules**
-
-1. **For the Public NSG (`tech501-public-nsg`):**
-    
-    - **Allow HTTP:**
-        - **Priority:** 100
-        - **Source:** Any
-        - **Destination Port:** 80
-        - **Protocol:** TCP
-        - **Action:** Allow
-    - **Allow SSH:**
-        - **Priority:** 110
-        - **Source:** Any (limit this in production)
-        - **Destination Port:** 22
-        - **Protocol:** TCP
-        - **Action:** Allow
-2. **For the DMZ NSG (`tech501-dmz-nsg`):**
-    
-    - **Allow SSH (Management):**
-        - **Priority:** 100
-        - **Source:** A known IP range (or the public subnet’s range)
-        - **Destination Port:** 22
-        - **Protocol:** TCP
-        - **Action:** Allow
-    - _(Additional rules can be added as needed.)_
-3. **For the Private NSG (`tech501-private-nsg`):**
-    
-    - **Allow SSH from DMZ Only:**
-        - **Priority:** 100
-        - **Source:** `10.0.3.0/24` (DMZ subnet)
-        - **Destination Port:** 22
-        - **Protocol:** TCP
-        - **Action:** Allow
-    - **Allow MongoDB (or DB Port) from DMZ/App VM:**
-        - **Priority:** 110
-        - **Source:** DMZ subnet (or a specific IP range)
-        - **Destination Port:** 27017
-        - **Protocol:** TCP
-        - **Action:** Allow
-
-#### **C. Associate NSGs with Subnets**
-
-1. **For the Public Subnet:**
-    
-    - Go to **Virtual Networks** → Select `tech501-haashim-3-subnet-vnet` → **Subnets**.
-    - Click the **public** subnet and associate it with `tech501-public-nsg`.
-2. **Repeat:**
-    
-    - Associate the **dmz-subnet** with `tech501-dmz-nsg`.
-    - Associate the **private** subnet with `tech501-private-nsg`.
-
-_Alternatively, NSGs can be applied directly to the VM NICs for more granular control._
+![[Pasted image 20250203112607.png]]
 
 ---
 
-### **Step 3. Create the Virtual Machines**
+### **Step 2. Create the Virtual Machines**
+#### **A. Create the Database VM (Private Subnet)**
 
-#### **A. Create the App VM (Public Subnet)**
+1. **Create VM from Image:**  
+    Search for **“Images”** in the portal and click **"tech501-haashim-sparta-app-db-vm-image"**. Click **“+ Create” → “+ Virtual machine”**.
+    
+2. **Configure Basics:**
+    
+    - **Name:** `tech501-haashim-sparta-db-vm`
+    - **Region:** UK South
+    - **Image:** `tech501-haashim-sparta-app-db-vm-image`
+    - **Size:** **Standard B1s**
+    - **Availability Zone:** `Zone 3`
+    - **Authentication:** SSH public key (username `adminuser`, key `tech-501-haashim-az-key`)
+    - **Public Inbound Ports:** `SSH (22)`
+3. **Disks and Networking:**
+
+	- **Disks:**
+		- **OS Disk Type:** `Standard SSD` 
+    - **Networking:**
+        - **Virtual Network:** `tech501-haashim-3-subnet-vnet`
+        - **Subnet:** `private`
+        - **Public IP:** **None**
+        - **Delete NIC when VM is deleted:** `Ticked`
+1. **Review + Create:**  
+    Validate and create the VM.
+
+#### **B. Create the App VM (Public Subnet)**
 
 1. **Navigate to Virtual Machines:**  
-    Search for **“Virtual machines”** in the portal and click **“+ Create” → “+ Virtual machine”**.
+    Search for **“Images”** in the portal and click **"tech501-haashim-ready-to-run-app-vm-img"**.  Click **“+ Create” → “+ Virtual machine”**.
     
 2. **Configure Basics:**
     
@@ -231,22 +183,38 @@ _Alternatively, NSGs can be applied directly to the VM NICs for more granular co
     - **Resource Group:** `tech501`
     - **Name:** `tech501-haashim-in-3-subnet-sparta-app`
     - **Region:** UK South
-    - **Availability Zone:** Choose Zone **1**
+    - **Image:** `tech501-haashim-ready-to-run-app-vm-img`
+    - **Availability Zone:**  `Zone 1`
     - **Image:** Use your custom image (e.g., `tech501-haashim-ready-to-run-app-vm-img - Gen2`) or Ubuntu
     - **Size:** **Standard B1s**
     - **Authentication:** SSH public key with username `adminuser` and key `tech-501-haashim-az-key`
     - **Public Inbound Ports:** Select **SSH, HTTP**
 3. **Disks and Networking:**
     
+	- **Disks:**
+		- **OS Disk Type:** `Standard SSD` 
     - **Networking:**
         - **Virtual Network:** `tech501-haashim-3-subnet-vnet`
         - **Subnet:** `public`
         - **Public IP:** Create a new Public IP (e.g., `tech501-haashim-in-3-subnet-sparta-app-ip`)
-4. **Review + Create:**  
+        - **Delete NIC when VM is deleted:** `Ticked`
+1. **Review + Create:**  
     Validate and click **“Create”**.
-    
+4. **Management:**
+	- **User data:**
+		- **Enable User data:** `Ticked`
+		- User data: 
+```bash
+#!/bin/bash 
+cd /repo/app
 
-#### **B. Create the DMZ VM (NVA in DMZ Subnet)**
+export DB_HOST=mongodb://<VNET_IP_ADDRESS>:27017/posts
+
+pm2 start app.js
+```
+![[Pasted image 20250203121213.png]]
+
+#### **C. Create the DMZ VM (NVA in DMZ Subnet)**
 
 1. **Create New VM:**  
     Click **“+ Create” → “+ Virtual machine”**.
@@ -257,6 +225,7 @@ _Alternatively, NSGs can be applied directly to the VM NICs for more granular co
     - **Region:** UK South
     - **Availability Zone:** Select Zone **2**
     - **Image:** Ubuntu Server 22.04 LTS - Gen2
+    - **Security type:** `Standard`
     - **Size:** **Standard B1s**
     - **Authentication:** SSH public key (username `adminuser`, key `tech-501-haashim-az-key`)
     - **Public Inbound Ports:** Select **SSH**
@@ -266,42 +235,22 @@ _Alternatively, NSGs can be applied directly to the VM NICs for more granular co
         - **Virtual Network:** `tech501-haashim-3-subnet-vnet`
         - **Subnet:** `dmz-subnet`
         - **Public IP:** Create a new Public IP (e.g., `tech501-haashim-in-3-subnet-sparta-app-nva-ip`)
-4. **Review + Create:**  
+        - **Delete public IP and NIC when VM is deleted:** `Ticked`
+    - **Disks:**
+        - **OS disk type:** `Standard`
+1. **Review + Create:**  
     Validate and create the VM.
-    
-
-#### **C. (Optional) Create the Database VM (Private Subnet)**
-
-1. **Create New VM:**  
-    Click **“+ Create” → “+ Virtual machine”**.
-    
-2. **Configure Basics:**
-    
-    - **Name:** `tech501-haashim-db-vm`
-    - **Region:** UK South
-    - **Image:** Ubuntu Server (or your MongoDB image)
-    - **Size:** **Standard B1s**
-    - **Authentication:** SSH public key (username `adminuser`, key `tech-501-haashim-az-key`)
-    - **Public Inbound Ports:** **None**
-3. **Disks and Networking:**
-    
-    - **Networking:**
-        - **Virtual Network:** `tech501-haashim-3-subnet-vnet`
-        - **Subnet:** `private`
-        - **Public IP:** **None**
-4. **Review + Create:**  
-    Validate and create the VM.
-    
+![[Pasted image 20250203122859.png]]
 
 ---
 
-### **Step 4. Enable IP Forwarding on the DMZ VM NIC**
+### **Step 3. Enable IP Forwarding on the DMZ VM NIC**
 
 For the DMZ VM to act as your network virtual appliance (NVA):
 
 1. **Locate the DMZ VM’s NIC:**
     
-    - Go to **Virtual Machines**, select the DMZ VM (e.g., `tech501-haashim-in-3-subnet-sparta-app-nva`), then click **Networking** and select its NIC (e.g., `tech501-haashim-in-3-subnet-sparta-app-nva731_22`).
+    - Go to **Virtual Machines**, select the DMZ VM (e.g., `tech501-haashim-in-3-subnet-sparta-app-nva`), then click **Network Settings** and select its NIC (e.g., `tech501-haashim-in-3-subnet-sparta-app-nva731_22`).
 2. **Enable IP Forwarding:**
     
     - In the NIC settings, find **IP configurations** and toggle **IP forwarding** to **Enabled**.
@@ -309,7 +258,7 @@ For the DMZ VM to act as your network virtual appliance (NVA):
 3. **Enable IP Forwarding in Linux (Optional but Recommended):**
     
     - SSH into the DMZ VM.
-    - Edit `/etc/sysctl.conf` and ensure the line:
+    - Edit `/etc/sysctl.conf` as **sudo** and ensure the line:
         
 ```bash
 net.ipv4.ip_forward=1
@@ -331,73 +280,86 @@ sysctl net.ipv4.ip_forward
         
         It should return `net.ipv4.ip_forward = 1`.
 
----
-
-### **Step 5. Create a Route Table (UDR) to Force Traffic via the DMZ**
-
-This UDR forces any traffic from the public subnet destined for the private subnet to be routed via the DMZ VM.
-
-#### **A. Create the Route Table**
-
-1. **Navigate to Route Tables:**  
-    In the Azure portal, search for **“Route tables”**.
-    
-2. **Create a New Route Table:**
-    
-    - Click **“+ Create”**.
-    - **Basics:**
-        - **Subscription:** Your subscription
-        - **Resource Group:** `tech501`
-        - **Name:** `tech501-haashim-to-private-subnet-rt`
-        - **Region:** UK South
-    - Click **“Review + create”** and then **“Create”**.
-
-#### **B. Add a Route to the Route Table**
-
-1. **Open the Route Table:**
-    
-    - Select `tech501-haashim-to-private-subnet-rt` from the list.
-2. **Add a Route:**
-    
-    - Under **Settings**, click **“Routes”** then **“+ Add”**.
-        - **Route Name:** `tech501-naashim-to-private-subnet-route`
-        - **Destination Type:** IP Addresses
-        - **Destination IP/CIDR:** `10.0.4.0/24`
-        - **Next Hop Type:** Virtual appliance
-        - **Next Hop Address:** `10.0.3.4`  
-            _(This should be the DMZ VM’s private IP in the `dmz-subnet`.)_
-    - Click **“OK”** or **“Save”**.
-
-#### **C. Associate the Route Table with the Public Subnet**
-
-1. **Associate the Route Table:**
-    - In the route table’s settings, click **“Subnets”** then **“Associate”**.
-    - **Virtual Network:** Select `tech501-haashim-3-subnet-vnet`
-    - **Subnet:** Choose the **public** subnet (10.0.2.0/24).
-    - Click **“OK”**.
-
-> **Note:** With this configuration active, any traffic from the public subnet to `10.0.4.0/24` (the private subnet) is routed via the DMZ at IP `10.0.3.4`.
+![[Pasted image 20250203124919.png]]
 
 ---
+### ~~**Step 2. Create and Associate Network Security Groups (NSGs)**~~
 
-### **Step 6. Test and Verify Your Setup**
+#### ~~**A. Create the NSGs**~~
 
-1. **Verify NSG Rules:**  
-    Use Azure’s **Network Watcher** tools to test connectivity and ensure that only allowed traffic is flowing.
+1. ~~**Navigate to NSGs:**~~  
+    ~~Search for **“Network security groups”** in the Azure portal.~~
     
-2. **Test Public Access:**  
-    From an external network, access the Public IP of the App VM on ports 80 (HTTP) and 22 (SSH).
+2. ~~**Create NSG for Public Subnet:**~~
     
-3. **Test the Route:**  
-    SSH into the App VM and attempt to connect to the DB VM (e.g., using MongoDB on port 27017). The traffic should be routed via the DMZ.
+    - ~~Click **“+ Create”**.~~
+    - ~~**Basics:**~~
+        - ~~**Resource Group:** `tech501`~~
+        - ~~**Name:** `tech501-public-nsg`~~
+        - ~~**Region:** UK South~~
+    - ~~Click **“Review + create”**, then **“Create”**.~~
+3. ~~**Repeat for DMZ and Private Subnets:**~~
     
-4. **Confirm DB Isolation:**  
-    Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
+    - ~~Create `tech501-dmz-nsg` for the DMZ subnet.~~
+    - ~~Create `tech501-private-nsg` for the private subnet.~~
+
+#### ~~**B. Configure Inbound Security Rules**~~
+
+1. ~~**For the Public NSG (`tech501-public-nsg`):**~~
     
+    - ~~**Allow HTTP:**~~
+        - ~~**Priority:** 100~~
+        - ~~**Source:** Any~~
+        - ~~**Destination Port:** 80~~
+        - ~~**Protocol:** TCP~~
+        - ~~**Action:** Allow~~
+    - ~~**Allow SSH:**~~
+        - ~~**Priority:** 110~~
+        - ~~**Source:** Any (limit this in production)~~
+        - ~~**Destination Port:** 22~~
+        - ~~**Protocol:** TCP~~
+        - ~~**Action:** Allow~~
+2. ~~**For the DMZ NSG (`tech501-dmz-nsg`):**~~
+    
+    - ~~**Allow SSH (Management):**~~
+        - ~~**Priority:** 100~~
+        - ~~**Source:** A known IP range (or the public subnet’s range)~~
+        - ~~**Destination Port:** 22~~
+        - ~~**Protocol:** TCP~~
+        - ~~**Action:** Allow~~
+    - ~~_(Additional rules can be added as needed.)_~~
+3. ~~**For the Private NSG (`tech501-private-nsg`):**~~
+    
+    - ~~**Allow SSH from DMZ Only:**~~
+        - ~~**Priority:** 100~~
+        - ~~**Source:** `10.0.3.0/24` (DMZ subnet)~~
+        - ~~**Destination Port:** 22~~
+        - ~~**Protocol:** TCP~~
+        - ~~**Action:** Allow~~
+    - ~~**Allow MongoDB (or DB Port) from DMZ/App VM:**~~
+        - ~~**Priority:** 110~~
+        - ~~**Source:** DMZ subnet (or a specific IP range)~~
+        - ~~**Destination Port:** 27017~~
+        - ~~**Protocol:** TCP~~
+        - ~~**Action:** Allow~~
+
+#### ~~**C. Associate NSGs with Subnets**~~
+
+1. ~~**For the Public Subnet:**~~
+    
+    - ~~Go to **Virtual Networks** → Select `tech501-haashim-3-subnet-vnet` → **Subnets**.~~
+    - ~~Click the **public** subnet and associate it with `tech501-public-nsg`.~~
+2. ~~**Repeat:**~~
+    
+    - ~~Associate the **dmz-subnet** with `tech501-dmz-nsg`.~~
+    - ~~Associate the **private** subnet with `tech501-private-nsg`.~~
+
+~~_Alternatively, NSGs can be applied directly to the VM NICs for more granular control._~~
+
 
 ---
 
-## 3. Configuring iptables on the NVA VM
+## 4. Configuring iptables on the NVA VM
 
 Now that the DMZ (NVA) VM is set up and IP forwarding is enabled, configure its firewall using iptables.
 
@@ -439,8 +401,9 @@ sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW,ESTABLISHED -j ACC
 sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT
 
 # Restrict SSH to only come from the public subnet
-sudo iptables -A INPUT -p tcp -s 10.0.2.0/24 --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT
-sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT
+# sudo iptables -A INPUT -p tcp -s 10.0.2.0/24 --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT
+# sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT
+
 
 # Allow forwarding of MongoDB traffic (TCP port 27017) from public subnet to private subnet
 sudo iptables -A FORWARD -p tcp -s 10.0.2.0/24 -d 10.0.4.0/24 --dport 27017 -m tcp -j ACCEPT
@@ -504,7 +467,7 @@ sudo ./config-ip-tables.sh
 
 ---
 
-## 4. Final Summary
+## 5. Final Summary
 
 - **Route Table and UDR:**  
     You created a route table (`tech501-haashim-to-private-subnet-rt`) with a route sending traffic destined for `10.0.4.0/24` via the DMZ’s IP (e.g., `10.0.3.4`). This table was associated with the Public subnet.
@@ -517,3 +480,20 @@ sudo ./config-ip-tables.sh
     
 - **Overall Architecture:**  
     A 3‑subnet design that segments the environment into Public (App VM), DMZ (NVA), and Private (DB VM) tiers. This design enforces security by ensuring that only approved traffic can reach the DB VM.
+
+---
+
+### **Step 6. Test and Verify Your Setup**
+
+1. **Verify NSG Rules:**  
+    Use Azure’s **Network Watcher** tools to test connectivity and ensure that only allowed traffic is flowing.
+    
+2. **Test Public Access:**  
+    From an external network, access the Public IP of the App VM on ports 80 (HTTP) and 22 (SSH).
+    
+3. **Test the Route:**  
+    SSH into the App VM and attempt to connect to the DB VM (e.g., using MongoDB on port 27017). The traffic should be routed via the DMZ.
+    
+4. **Confirm DB Isolation:**  
+    Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
+    
