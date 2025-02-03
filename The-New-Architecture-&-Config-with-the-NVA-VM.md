@@ -482,25 +482,10 @@ sudo ./config-ip-tables.sh
 - **Overall Architecture:**  
     A 3‑subnet design that segments the environment into Public (App VM), DMZ (NVA), and Private (DB VM) tiers. This design enforces security by ensuring that only approved traffic can reach the DB VM.
 
----
-
-### **Step 6. Test and Verify Your Setup**
-
-1. **Verify NSG Rules:**  
-    Use Azure’s **Network Watcher** tools to test connectivity and ensure that only allowed traffic is flowing.
-    
-2. **Test Public Access:**  
-    From an external network, access the Public IP of the App VM on ports 80 (HTTP) and 22 (SSH).
-    
-3. **Test the Route:**  
-    SSH into the App VM and attempt to connect to the DB VM (e.g., using MongoDB on port 27017). The traffic should be routed via the DMZ.
-    
-4. **Confirm DB Isolation:**  
-    Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
 
 ---
 
-## **Step 7. Harden the DB NSG Rules**
+## **Step 6. Harden the DB NSG Rules**
 
 Even if you already have an NSG applied to the **private** subnet (or directly to the DB VM NIC), you can further tighten inbound access by **only** allowing MongoDB traffic (and SSH from the DMZ, if needed). Then, deny everything else. Here’s how:
 
@@ -551,3 +536,20 @@ With these rules in place:
 3. **All other inbound traffic** is denied by default.
 
 This approach applies the “least privilege” principle, ensuring your DB VM is **only** reachable on the ports and sources you explicitly allow, and no other traffic can reach it.
+
+---
+
+### **Step 7. Test and Verify Your Setup**
+
+1. **Verify NSG Rules:**  
+    Use Azure’s **Network Watcher** tools to test connectivity and ensure that only allowed traffic is flowing.
+    
+2. **Test Public Access:**  
+    From an external network, access the Public IP of the App VM on ports 80 (HTTP) and 22 (SSH).
+    
+3. **Test the Route:**  
+    SSH into the App VM and attempt to connect to the DB VM (e.g., using MongoDB on port 27017). The traffic should be routed via the DMZ.
+    
+4. **Confirm DB Isolation:**  
+    Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
+
