@@ -1,4 +1,4 @@
-The goal is to keep the database (DB) private and secure while still allowing the application tier—and your own SSH connections—to reach it via a secured “middle” tier. In this design, a Network Virtual Appliance (NVA) in a DMZ (bastion) subnet filters and forwards traffic from the publicly accessible application VMs to the private DB VM.
+The goal is to keep the database (DB) private and secure while still allowing the application tier—and your own SSH connections—to reach it via a secured “middle” tier. In this design, a Network Virtual Appliance (NVA) in a DMZ subnet filters and forwards traffic from the publicly accessible application VMs to the private DB VM.
 
 > **Insert Diagram Here**  
 > _(A diagram showing a single VNet with three subnets: Public, DMZ, and Private. Traffic flows from the Internet into the Public subnet, is routed through the DMZ (NVA), and then forwarded into the Private subnet where the DB lives.)_
@@ -19,7 +19,7 @@ The goal is to keep the database (DB) private and secure while still allowing th
         - **Access:** Each VM may have a Public IP to serve external traffic.
     2. **DMZ Subnet (e.g., 10.0.3.0/24)**
         
-        - **Purpose:** Acts as a secure “middle” layer (or bastion) and houses a Network Virtual Appliance (NVA).
+        - **Purpose:** Acts as a secure “middle” layer and houses a Network Virtual Appliance (NVA).
         - **Security:** Contains a Linux VM configured with IP forwarding and firewall rules (iptables) to filter and forward traffic. Its NSG typically allows SSH (from known sources) and any forwarded ports.
     3. **Private Subnet (e.g., 10.0.4.0/24)**
         
@@ -54,7 +54,7 @@ The goal is to keep the database (DB) private and secure while still allowing th
         - Runs Ubuntu, Node.js, NGINX, etc.
         - NSG allows inbound traffic on ports 22 and 80.
         - Has a Public IP for external access.
-    - **VM #2 (NVA/Bastion) in the DMZ Subnet:**
+    - **VM #2 (NVA) in the DMZ Subnet:**
         - A Linux VM with IP forwarding enabled (both in Azure’s NIC settings and in the OS via sysctl).
         - Acts as a filter/forwarder for traffic from the Public to the Private subnet.
         - NSG restricts inbound access to necessary management ports (SSH) and forwarded traffic.
@@ -83,7 +83,7 @@ The goal is to keep the database (DB) private and secure while still allowing th
 - **Separation of Tiers:**  
     Splitting your application and database tiers prevents direct Internet exposure of sensitive data.
     
-- **DMZ/Bastion Layer:**  
+- **DMZ Layer:**  
     Routing inbound traffic through a middle layer (the DMZ) allows additional inspection (firewall, logging, intrusion detection) before traffic reaches the private subnet.
     
 - **Least Privilege:**  
@@ -97,7 +97,7 @@ The goal is to keep the database (DB) private and secure while still allowing th
 - **Public Subnet:**  
     Hosts the application VMs with minimal exposure (HTTP and SSH).
 - **DMZ Subnet:**  
-    Houses the NVA/bastion VM that filters and forwards traffic.
+    Houses the NVA VM that filters and forwards traffic.
 - **Private Subnet:**  
     Contains the DB VM with no direct Internet access.
 
@@ -246,7 +246,7 @@ _Alternatively, NSGs can be applied directly to the VM NICs for more granular co
     Validate and click **“Create”**.
     
 
-#### **B. Create the DMZ VM (Bastion/NVA in DMZ Subnet)**
+#### **B. Create the DMZ VM (NVA in DMZ Subnet)**
 
 1. **Create New VM:**  
     Click **“+ Create” → “+ Virtual machine”**.
@@ -311,28 +311,23 @@ For the DMZ VM to act as your network virtual appliance (NVA):
     - SSH into the DMZ VM.
     - Edit `/etc/sysctl.conf` and ensure the line:
         
-        bash
+```bash
+net.ipv4.ip_forward=1
+```
         
-        Copy
-        
-        `net.ipv4.ip_forward=1`
         
         is uncommented.
     - Save the file and run:
         
-        bash
-        
-        Copy
-        
-        `sudo sysctl -p`
+```bash
+sudo sysctl -p
+```
         
     - Verify with:
         
-        bash
-        
-        Copy
-        
-        `sysctl net.ipv4.ip_forward`
+```bash
+sysctl net.ipv4.ip_forward
+```
         
         It should return `net.ipv4.ip_forward = 1`.
 
@@ -412,39 +407,77 @@ Now that the DMZ (NVA) VM is set up and IP forwarding is enabled, configure its 
     
 2. **Create a New Script File:**
     
-    bash
     
-    Copy
+```bash
+sudo nano config-ip-tables.sh
+```
     
-    `sudo nano config-ip-tables.sh`
     
 3. **Paste the Following Script:**  
     (Each section includes comments explaining its purpose.)
     
-    bash
     
-    Copy
-    
-    `#!/bin/bash  echo "Configuring iptables..."  # Allow loopback traffic (lo interface) sudo iptables -A INPUT -i lo -j ACCEPT sudo iptables -A OUTPUT -o lo -j ACCEPT  # Allow established and related incoming connections sudo iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT  # Allow established outgoing connections sudo iptables -A OUTPUT -m state --state ESTABLISHED -j ACCEPT  # Drop invalid packets sudo iptables -A INPUT -m state --state INVALID -j DROP  # Allow incoming SSH (port 22) for management sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT  # (Optional) Restrict SSH to only come from the public subnet: # sudo iptables -A INPUT -p tcp -s 10.0.2.0/24 --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT # sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT  # Allow forwarding of MongoDB traffic (TCP port 27017) from public subnet to private subnet sudo iptables -A FORWARD -p tcp -s 10.0.2.0/24 -d 10.0.4.0/24 --dport 27017 -m tcp -j ACCEPT  # Allow ICMP (ping) traffic from public subnet to private subnet sudo iptables -A FORWARD -p icmp -s 10.0.2.0/24 -d 10.0.4.0/24 -m state --state NEW,ESTABLISHED -j ACCEPT  # Set default policies to DROP for any unmatched traffic sudo iptables -P INPUT DROP sudo iptables -P FORWARD DROP  echo "Done!" echo ""  # Make iptables rules persistent (survive reboot) echo "Making iptables rules persistent..." sudo DEBIAN_FRONTEND=noninteractive apt install iptables-persistent -y echo "Done!" echo ""`
+```bash
+#!/bin/bash
+echo "Configuring iptables..."
+
+# Allow loopback traffic (lo interface)
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A OUTPUT -o lo -j ACCEPT
+
+# Allow established and related incoming connections
+sudo iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+# Allow established outgoing connections
+sudo iptables -A OUTPUT -m state --state ESTABLISHED -j ACCEPT
+
+# Drop invalid packets
+sudo iptables -A INPUT -m state --state INVALID -j DROP
+
+# Allow incoming SSH (port 22) for management
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT
+
+# Restrict SSH to only come from the public subnet
+sudo iptables -A INPUT -p tcp -s 10.0.2.0/24 --dport 22 -m state --state NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A OUTPUT -p tcp --sport 22 -m state --state ESTABLISHED -j ACCEPT
+
+# Allow forwarding of MongoDB traffic (TCP port 27017) from public subnet to private subnet
+sudo iptables -A FORWARD -p tcp -s 10.0.2.0/24 -d 10.0.4.0/24 --dport 27017 -m tcp -j ACCEPT
+
+# Allow ICMP (ping) traffic from public subnet to private subnet
+sudo iptables -A FORWARD -p icmp -s 10.0.2.0/24 -d 10.0.4.0/24 -m state --state NEW,ESTABLISHED -j ACCEPT
+
+# Set default policies to DROP for any unmatched traffic
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+
+echo "Making iptables rules persistent..."
+
+# Install iptables-persistent to save rules across reboots
+sudo DEBIAN_FRONTEND=noninteractive apt install iptables-persistent -y
+
+echo "Done!"
+```
+
     
 4. **Save and Exit:**  
     Press **Ctrl+O** to save and **Ctrl+X** to exit.
     
 5. **Make the Script Executable:**
     
-    bash
+```bash
+sudo chmod +x config-ip-tables.sh
+```
     
-    Copy
-    
-    `sudo chmod +x config-ip-tables.sh`
     
 6. **Verify Permissions:**
     
-    bash
     
-    Copy
+```bash
+ls -l config-ip-tables.sh
+```
     
-    `ls -l config-ip-tables.sh`
     
     Ensure it shows executable permissions (e.g., `-rwxr-xr-x`).
     
@@ -453,11 +486,12 @@ Now that the DMZ (NVA) VM is set up and IP forwarding is enabled, configure its 
 
 1. **Execute the Script:**
     
-    bash
     
-    Copy
+```bash
+sudo ./config-ip-tables.sh
+```
     
-    `sudo ./config-ip-tables.sh`
+    
     
 2. **Review the Output:**  
     The script will configure iptables to allow:
@@ -482,4 +516,4 @@ Now that the DMZ (NVA) VM is set up and IP forwarding is enabled, configure its 
     A custom Bash script sets firewall rules on the NVA (DMZ) VM to allow only necessary traffic (SSH, MongoDB, ping) while dropping all other packets.
     
 - **Overall Architecture:**  
-    A 3‑subnet design that segments the environment into Public (App VM), DMZ (NVA/bastion), and Private (DB VM) tiers. This design enforces security by ensuring that only approved traffic can reach the DB VM.
+    A 3‑subnet design that segments the environment into Public (App VM), DMZ (NVA), and Private (DB VM) tiers. This design enforces security by ensuring that only approved traffic can reach the DB VM.
