@@ -141,7 +141,7 @@ Below are detailed steps to set up the environment.
     Validate the settings and click **“Create”**.
     
 
-![[Pasted image 20250203112607.png]]
+![alt text](images/create-vnet.png)
 
 ---
 
@@ -212,7 +212,8 @@ export DB_HOST=mongodb://<VNET_IP_ADDRESS>:27017/posts
 
 pm2 start app.js
 ```
-![[Pasted image 20250203121213.png]]
+
+![alt text](images/ping.png)
 
 #### **C. Create the DMZ VM (NVA in DMZ Subnet)**
 
@@ -240,8 +241,8 @@ pm2 start app.js
         - **OS disk type:** `Standard`
 1. **Review + Create:**  
     Validate and create the VM.
-![[Pasted image 20250203122859.png]]
 
+![alt text](images/create-vnet-summary.png)
 ---
 
 ### **Step 3. Enable IP Forwarding on the DMZ VM NIC**
@@ -280,8 +281,8 @@ sysctl net.ipv4.ip_forward
         
         It should return `net.ipv4.ip_forward = 1`.
 
-![[Pasted image 20250203124919.png]]
 
+![alt text](images/ip-forward.png)
 ---
 ### ~~**Step 2. Create and Associate Network Security Groups (NSGs)**~~
 
