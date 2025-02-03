@@ -497,4 +497,57 @@ sudo ./config-ip-tables.sh
     
 4. **Confirm DB Isolation:**  
     Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
+
+---
+
+## **Step 7. Harden the DB NSG Rules**
+
+Even if you already have an NSG applied to the **private** subnet (or directly to the DB VM NIC), you can further tighten inbound access by **only** allowing MongoDB traffic (and SSH from the DMZ, if needed). Then, deny everything else. Here’s how:
+
+1. **Go to the NSG for Your DB VM**
     
+    - In the Azure portal, navigate to **Network security groups** (e.g., `tech501-private-nsg` if you named it that previously).
+    - Select the NSG that is associated with your **private** subnet or the DB VM NIC.
+2. **Add an Inbound Rule to Allow MongoDB**
+    
+    - Click **Inbound security rules** → **+ Add**.
+    - **Source:**
+        - If you want to limit MongoDB access to only the App VM or the DMZ subnet, specify that subnet range (for example, `10.0.3.0/24` for DMZ).
+    - **Destination:**
+        - Select **Any** or **VirtualNetwork** if your DB VM is the only resource in that private subnet.
+    - **Service:** Custom
+    - **Destination port ranges:** `27017` (default MongoDB port)
+    - **Protocol:** TCP
+    - **Action:** **Allow**
+    - **Priority:** e.g., `300` (just ensure it’s a lower number than the final “Deny” rule so this Allow rule takes precedence).
+    - **Name:** e.g., `Allow-MongoDB`.
+3. ~~**(Optional) Ensure SSH Remains Allowed**~~
+    
+    - ~~If you still need to SSH from the DMZ or a jump box, confirm you have a rule allowing **TCP/22** from the DMZ subnet (`10.0.3.0/24`) to your DB VM.~~
+    - ~~That rule should have a priority **lower** (i.e., a smaller number) than the final Deny rule. For example:~~
+        - ~~Priority: `200`~~
+        - ~~Source: `10.0.3.0/24`~~
+        - ~~Destination port ranges: `22`~~
+        - ~~Action: **Allow**~~
+    - ~~If you do **not** need SSH directly to the DB VM, you can skip this step.~~
+4. **Add a Deny-All Rule (Catch-All)**
+    
+    - Click **Inbound security rules** → **+ Add** again.
+    - **Source:** `Any`
+    - **Destination:** `Any`
+    - **Service:** Custom
+    - **Destination port ranges:** `*` (meaning **all** ports)
+    - **Protocol:** **Any**
+    - **Action:** **Deny**
+    - **Priority:** `1000` (must be higher than your allow rules so this becomes the “catch-all” that blocks everything else).
+    - **Name:** e.g., `Deny-All-Else`.
+
+### **Result**
+
+With these rules in place:
+
+1. **SSH** is only allowed from the DMZ (if you kept that rule).
+2. **MongoDB (27017)** is allowed only from the specific subnet or IP range you specified.
+3. **All other inbound traffic** is denied by default.
+
+This approach applies the “least privilege” principle, ensuring your DB VM is **only** reachable on the ports and sources you explicitly allow, and no other traffic can reach it.
