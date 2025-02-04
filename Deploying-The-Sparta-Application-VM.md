@@ -1,3 +1,8 @@
+![](images/IMG-081248.png)
+
+
+![](images/IMG-081247-1.png)
+
 ## Deploying the Application
 
 ### Creating the First VM for the Application
