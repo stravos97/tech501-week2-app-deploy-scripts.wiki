@@ -1,6 +1,6 @@
 The goal is to keep the database (DB) private and secure while still allowing the application tier—and your own SSH connections—to reach it via a secured “middle” tier. In this design, a Network Virtual Appliance (NVA) in a DMZ subnet filters and forwards traffic from the publicly accessible application VMs to the private DB VM.
 
-![[Pasted image 20250204153542.png]]
+![Pasted image 20250204153542](Pasted%20image%2020250204153542.png)
 > _(A diagram showing a single VNet with three subnets: Public, DMZ, and Private. Traffic flows from the Internet into the Public subnet, is routed through the DMZ (NVA), and then forwarded into the Private subnet where the DB lives.)_
 
 ---
@@ -579,7 +579,7 @@ In this case we are using Apache Bench:
 
 **2. Install Apache Bench**
 
-![[Pasted image 20250204163918.png]]
+![Pasted image 20250204163918](Pasted%20image%2020250204163918.png)
 
 This can be done using the following command:
 ```bash
@@ -598,7 +598,7 @@ ab -n 10000 -c 1000 http://<VNET_VM_IP_OF_PUBLIC_VM>/`
 Replace `<PUBLIC_VM_IP>` with the Public IP address of your application VM.  
 _During the test, monitor the CPU (and optionally disk I/O) metrics not only on the public VM but also on the DMZ (NVA) VM and, where applicable, on the private DB VM._
 
-![[Pasted image 20250204164121.png]]
+![Pasted image 20250204164121](Pasted%20image%2020250204164121.png)
 We should then get a page showing the requests being sent
 
 **3. Observing Performance**
@@ -641,13 +641,13 @@ For each VM (public, DMZ, and optionally the private DB VM), perform these steps
     Confirm your settings and create the alert rule.
     
 
-![[Pasted image 20250204165756.png]]
+![Pasted image 20250204165756](Pasted%20image%2020250204165756.png)
 _Repeat these steps to create additional alerts for disk I/O if needed._
 
 Create an Action Group to send the email:
-![[Pasted image 20250204170150.png]]
-![[Pasted image 20250204170113.png]]
-![[Pasted image 20250204170256.png]]
+![Pasted image 20250204170150](Pasted%20image%2020250204170150.png)
+![Pasted image 20250204170113](Pasted%20image%2020250204170113.png)
+![Pasted image 20250204170256](Pasted%20image%2020250204170256.png)
 
 ---
 
@@ -674,8 +674,8 @@ Centralizing your metrics and alerts in a single dashboard gives you real‑time
 
 - Customize the layout by resizing and rearranging tiles so you can view the CPU usage and disk metrics from your Public, DMZ, and Private VMs side by side.
 
-![[Pasted image 20250204170610.png]]
-![[Pasted image 20250204170640.png]]
+![Pasted image 20250204170610](Pasted%20image%2020250204170610.png)
+![Pasted image 20250204170640](Pasted%20image%2020250204170640.png)
 
 
 
