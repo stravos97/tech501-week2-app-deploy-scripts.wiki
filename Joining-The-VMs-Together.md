@@ -29,7 +29,9 @@ Establishing a secure and reliable connection between your application and datab
     - To ensure the variable persists across sessions, add it to the `.bashrc` or `.profile` file:
         
         
-        `echo 'export DB_HOST="mongodb://<DB_VM_Private_IP>:27017/yourdatabase"' >> ~/.bashrc source ~/.bashrc`
+```
+echo 'export DB_HOST="mongodb://<DB_VM_Private_IP>:27017/yourdatabase"' >> ~/.bashrc source ~/.bashrc
+```
         
 4. **Install Dependencies and Start the Application:**
     

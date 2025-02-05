@@ -1,6 +1,6 @@
 The goal is to keep the database (DB) private and secure while still allowing the application tier—and your own SSH connections—to reach it via a secured “middle” tier. In this design, a Network Virtual Appliance (NVA) in a DMZ subnet filters and forwards traffic from the publicly accessible application VMs to the private DB VM.
 
-> **Insert Diagram Here**  
+![[Pasted image 20250204153542.png]]
 > _(A diagram showing a single VNet with three subnets: Public, DMZ, and Private. Traffic flows from the Internet into the Public subnet, is routed through the DMZ (NVA), and then forwarded into the Private subnet where the DB lives.)_
 
 ---
@@ -553,3 +553,163 @@ This approach applies the “least privilege” principle, ensuring your DB VM i
 4. **Confirm DB Isolation:**  
     Ensure the DB VM does not have a Public IP and cannot be directly accessed from the Internet.
 
+## 8. Load Testing, Observability, and Alerts for Your Multi‑Tier Architecture
+
+After deploying your architecture—with public-facing application VMs, a DMZ-based NVA that filters and forwards traffic, and a private DB VM—you’ll want to validate system performance under load and continuously monitor key metrics. The following steps detail how to:
+
+- **Simulate traffic** to your public VM (which in turn exercises the NVA and DB VM paths),
+- **Monitor performance** (e.g., CPU usage and optionally disk I/O) on each tier,
+- **Set up alerts** in Azure Monitor to notify you when thresholds are breached, and
+- **Visualize these metrics** on an Azure dashboard for ongoing oversight.
+
+> **Note:**  
+> While autoscaling can be configured for the public application VMs, your load tests may reveal that typical CPU usage is lower than common defaults. In such cases, autoscaling thresholds should be adjusted accordingly. For the DMZ and private DB VMs, autoscaling is less common, so monitoring and alerting become even more critical to ensure system health.
+
+---
+
+### A. Performing a Load Test
+
+**1. Choose a Load-Testing Tool**
+
+In this case we are using Apache Bench:
+
+- **Apache Bench (ab):** A simple utility to send many HTTP requests.
+
+**2. Install Apache Bench**
+
+![[Pasted image 20250204163918.png]]
+
+This can be done using the following command:
+```bash
+sudo apt-get install apache2-utils
+```
+
+**2. Set Up and Run the Test (Example with Apache Bench)**
+
+Since the public VM is your entry point, use its Public IP (or load balancer IP, if one is configured) as the target. For example:
+
+```bash
+# This command sends 10,000 requests with a concurrency of 1,000
+ab -n 10000 -c 1000 http://<VNET_VM_IP_OF_PUBLIC_VM>/`
+```
+
+Replace `<PUBLIC_VM_IP>` with the Public IP address of your application VM.  
+_During the test, monitor the CPU (and optionally disk I/O) metrics not only on the public VM but also on the DMZ (NVA) VM and, where applicable, on the private DB VM._
+
+![[Pasted image 20250204164121.png]]
+We should then get a page showing the requests being sent
+
+**3. Observing Performance**
+
+- **Open the Metrics Blade in the Azure Portal:**  
+    Select each VM (or their corresponding VM scale set if applicable) to observe the **CPU Percentage** and **Disk I/O**metrics during and after the test.
+- **Take Note of the Peak Values:**  
+    For example, if you observe a maximum CPU usage of around 3%, these values will guide your alert thresholds and autoscaling configurations.
+
+---
+
+### B. Creating Azure Monitor Alerts
+
+Set up alerts to proactively notify you when key performance metrics deviate from expected values. Although autoscaling is an option on the application tier, alerts ensure you’re aware of issues across all tiers.
+
+**1. Navigate to Azure Monitor**
+
+- In the Azure Portal, search for **Monitor** and select it.
+
+**2. Create a New Alert Rule for a Specific VM**
+
+For each VM (public, DMZ, and optionally the private DB VM), perform these steps:
+
+- **Scope:**  
+    Click **“Select resource”** and choose the VM you want to monitor. (Repeat these steps for each target VM.)
+    
+- **Condition:**
+    
+    - Choose the signal **“Percentage CPU”** (or **Disk Bytes (I/O)** if desired).
+    - Under **Alert logic**, set your threshold.  
+        _For example, if heavy load only ever causes CPU usage to spike to around 3%, you might configure the rule to trigger at 3% or even 2%._
+    - Set the evaluation period (e.g., every 1 minute) and click **“Done”**.
+- **Action Group:**  
+    Under **Actions**, click **“Select action group”** → **“Create action group”** (if one does not exist) and configure your preferred notification methods (email, SMS, push, webhook).
+    
+- **Alert Details:**  
+    Provide a descriptive name such as “Public-VM_CPU_Usage_Above_3_Percent” (and similarly for the DMZ or DB VMs).
+    
+- **Review and Create:**  
+    Confirm your settings and create the alert rule.
+    
+
+![[Pasted image 20250204165756.png]]
+_Repeat these steps to create additional alerts for disk I/O if needed._
+
+Create an Action Group to send the email:
+![[Pasted image 20250204170150.png]]
+![[Pasted image 20250204170113.png]]
+![[Pasted image 20250204170256.png]]
+
+---
+
+### C. Visualizing Metrics on an Azure Dashboard
+
+Centralizing your metrics and alerts in a single dashboard gives you real‑time insight into the health of each tier.
+
+**1. Pinning Metric Charts**
+
+- **Go to Azure Monitor → Metrics:**
+    - Select the resource (e.g., the Public, DMZ, or Private VM).
+    - Under **Metric Namespace**, choose the appropriate namespace (often **Virtual Machine Host**).
+    - Select the desired metric (e.g., **Percentage CPU** or **Disk Bytes**).
+    - Configure the aggregation (Average, Max, etc.) and time range (last 1 hour, 24 hours, etc.).
+- **Pin the Chart:**  
+    Click **“Pin to dashboard”**, then select an existing dashboard or create a new one, and give the tile a name.
+
+**2. Pinning the Alerts Tile**
+
+- In **Azure Monitor → Alerts**, look for the option to **“Pin”** the alerts summary to the dashboard.
+- This tile will update in real time, showing any active or recently triggered alerts.
+
+**3. Arranging Your Dashboard**
+
+- Customize the layout by resizing and rearranging tiles so you can view the CPU usage and disk metrics from your Public, DMZ, and Private VMs side by side.
+
+![[Pasted image 20250204170610.png]]
+![[Pasted image 20250204170640.png]]
+
+
+
+---
+
+### D. Interpreting Your Load Test and Adjusting Configurations
+
+**1. Analyze the Metrics**
+
+- **Observed Peaks:**  
+    If your maximum CPU usage under heavy load is only around 3% for your Public VM, confirm that the DMZ (NVA) and DB VM also operate within acceptable performance limits.
+    
+- **Threshold Adjustments:**  
+    Set your alert and (if applicable) autoscaling thresholds close to these observed values. For instance, you might set an alert to trigger if CPU usage exceeds 3% or if disk I/O exceeds normal levels.
+    
+
+**2. Considerations for Autoscaling**
+
+- While autoscaling is more common on the Public application tier, if you implement it, ensure that the scale-out rules reflect the low baseline usage.
+- Autoscaling for the DMZ or DB VM is less typical; thus, focusing on detailed monitoring and alerting is critical to detect any anomalous behavior in these tiers.
+
+**3. Validate with Ongoing Testing**
+
+- Rerun your load tests periodically to validate that your alerts (and any autoscaling rules) continue to reflect the true performance of your environment.
+
+---
+
+### E. Summary
+
+- **Load Testing:**  
+    Use tools like Apache Bench, JMeter, or Locust to simulate traffic against your Public VM, thereby indirectly testing the DMZ and DB VMs.
+- **Create Alerts:**  
+    Configure Azure Monitor alerts on each VM (or VM scale set) for CPU usage and optionally disk I/O. Set thresholds based on observed values (e.g., around 3% CPU).
+- **Dashboards:**  
+    Pin metric charts and alerts to an Azure dashboard to gain a centralized, real‑time view of your system’s performance.
+- **Autoscaling Consideration:**  
+    While autoscaling may be configured on the Public VM, low observed CPU usage suggests that careful threshold tuning is essential. Focus on monitoring all tiers—the public application layer, the NVA in the DMZ, and the private DB—to ensure comprehensive performance and security.
+
+By following these steps, you’ll have a robust observability and alerting setup that complements your secure three‑tier (Public, DMZ/NVA, Private) architecture, ensuring that you can detect and respond to performance issues before they impact your users.
