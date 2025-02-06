@@ -28,7 +28,13 @@ bash
 
 Copy
 
-`#!/bin/bash # Navigate to the app directory cd /home/adminuser/tech501-sparta-app  # Export environment variable with the DB VM's private IP export DB_HOST="mongodb://10.x.x.x:27017/yourdatabase"  # Start the app using PM2 pm2 start app.js`
+```bash
+`#!/bin/bash 
+# Navigate to the app directory 
+cd /home/adminuser/tech501-sparta-app  
+# Export environment variable with the DB VMs private IP export DB_HOST="mongodb://10.x.x.x:27017/yourdatabase"  
+# Start the app using PM2 pm2 start app.js`
+```
 
 ### **Explanation**
 

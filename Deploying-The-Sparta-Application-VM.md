@@ -84,7 +84,13 @@ After creating the VM, you'll need to install essential software like NGINX, Nod
     - Node.js is a JavaScript runtime, and NPM is its package manager.
         
         
-        `sudo apt-get install nodejs npm -y node -v npm -v`
+```bash
+        sudo apt-get install nodejs
+        sudo apt-get install npm
+        npm -y 
+        node -v 
+        npm -v
+```
         
         - **Explanation:**
             - `apt-get install nodejs npm`: Installs Node.js and NPM.
