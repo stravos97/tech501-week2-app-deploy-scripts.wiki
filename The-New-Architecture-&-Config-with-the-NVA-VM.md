@@ -537,8 +537,6 @@ With these rules in place:
 
 This approach applies the “least privilege” principle, ensuring your DB VM is **only** reachable on the ports and sources you explicitly allow, and no other traffic can reach it.
 
-<<<<<<< HEAD
-=======
 ---
 
 ### **Step 7. Test and Verify Your Setup**
