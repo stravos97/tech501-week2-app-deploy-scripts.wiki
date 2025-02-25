@@ -1,76 +1,141 @@
-# Tech501 Haashim Deployment Guide
+# 🚀 Tech501 Haashim Deployment Guide
 
-Welcome to the **Tech501 Haashim Deployment Guide** Wiki! This repository contains comprehensive documentation to help you deploy, manage, and scale applications and databases using Azure Virtual Machines (VMs). 
+Welcome to the **Tech501 Haashim Deployment Guide** Wiki! This comprehensive guide will walk you through deploying, managing, and scaling a professional 2-tier application using Azure Virtual Machines (VMs).
+
+![Architecture Overview](images/IMG-081247-1.png)
+
+## 📋 What You'll Learn
+
+This guide will teach you how to build a robust, scalable application infrastructure in Azure, including:
+
+- Setting up application and database servers
+- Configuring networking and security
+- Implementing auto-scaling for handling traffic spikes
+- Automating deployment processes
+- Maintaining and monitoring your infrastructure
+
+## 📚 Table of Contents
 
 1. [**Prerequisites**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Prerequisites)
-2. [**Understanding Key Concepts**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts)
-    - [Azure Virtual Machines](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#azure-virtual-machines)
-    - [Git and GitHub](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#git-and-github)
+2. [**Understanding Key Concepts**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts)
+    - [Azure Virtual Machines](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#azure-virtual-machines)
+    - [Git and GitHub](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#git-and-github)
     - [NGINX](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#nginx)
-        - [Key Features](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#key-features)
-        - [Use Cases](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#use-cases)
     - [MongoDB](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#mongodb)
     - [PM2](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts#pm2)
-3. [**Initial Setup**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Initial-Setup)
-    - [Creating and Syncing a Git Repository](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Initial-Setup#creating-and-syncing-a-git-repository)
-4. [**Deploying the Application**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#deploying-the-application)
-    - [Creating the First VM for the Application](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#creating-the-first-vm-for-the-application)
-    - [Installing Necessary Software on the VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#installing-necessary-software-on-the-vm)
-    - [Deploying the App Using SCP or Git Clone](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#deploying-the-app-using-scp-or-git-clone)
-        - [Git Clone Method](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#git-clone-method)
-    - [Setting Up a Reverse Proxy with NGINX](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#setting-up-a-reverse-proxy-with-nginx)
-    - [Managing the Application with PM2](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#managing-the-application-with-pm2)
-5. [**Configuring the Second VM**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#configuring-the-second-vm)
-    - [Creating the Second VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#creating-the-second-vm)
-    - [Setting Up Network Security Groups (NSGs)](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#setting-up-network-security-groups-nsgs)
-6. [**Setting Up the Database VM**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#setting-up-the-database-vm)
-    - [Creating the Database VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#creating-the-database-vm)
-    - [Installing and Configuring MongoDB](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#installing-and-configuring-mongodb)
-7. [**Creating a Virtual Machine Scale Set**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#creating-a-virtual-machine-scale-set)
-    - [Why Use a Virtual Machine Scale Set?](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#why-use-a-virtual-machine-scale-set)
-    - [Parameters File Overview](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#parameters-file-overview)
-    - [Step-by-Step Guide to Creating the VM Scale Set](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#step-by-step-guide-to-creating-the-vm-scale-set)
-        - [Prerequisites](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#prerequisites)
-        - [1. Orchestration](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#1-orchestration)
-        - [2. Create a New Load Balancer](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#2-create-a-new-load-balancer)
-        - [3. Configure Network Interface Settings for the NIC](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#3-configure-network-interface-settings-for-the-nic)
-        - [4. Instance Details](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#4-instance-details)
-        - [5. Scaling Policy](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#5-scaling-policy)
-        - [6. Health](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#6-health)
-        - [7. Reimaging VM Scale Set Instances](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#7-reimaging-vm-scale-set-instances)
-        - [8. SSHing into the Load Balancer](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#8-sshing-into-the-load-balancer)
-        - [9. Deallocating and Reimaging Unhealthy Instances](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#9-deallocating-and-reimaging-unhealthy-instances)
-        - [10. How to Delete the VM Scale Set](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#10-how-to-delete-the-vm-scale-set)
-        - [11. How to Delete the Load Balancer](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#11-how-to-delete-the-load-balancer)
-    - [Verifying the VM Scale Set Deployment](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#verifying-the-vm-scale-set-deployment)
-    - [Summary of Key Configurations](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#summary-of-key-configurations)
-8. [**Automating Deployment with User Data Scripts**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#automating-deployment-with-user-data-scripts)
-    - [Purpose](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#purpose)
-    - [Creating the sparta-app-first-deploy.sh Script](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#creating-thesparta-app-first-deployshscript)
-    - [Benefits of Automation Scripts](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#benefits-of-automation-scripts)
-9. [**Creating and Using VM Images**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Backup-The-VMs#creating-and-using-vm-images)
-10. [**Connecting the Application VM to the Database VM**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Joining-The-VMs-Together#connecting-the-application-vm-to-the-database-vm)
-11. [**Best Practices for Deleting VMs**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#best-practices-for-deleting-vms)
-    - [Deletion Steps](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#deletion-steps)
-    - [Additional Tips](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#additional-tips)
+3. [**Initial Setup**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Initial-Setup)
+    - [Creating and Syncing a Git Repository](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Initial-Setup#creating-and-syncing-a-git-repository)
+4. [**Building the Application Layer**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#deploying-the-application)
+    - [Creating the First VM for the Application](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#creating-the-first-vm-for-the-application)
+    - [Installing Necessary Software on the VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#installing-necessary-software-on-the-vm)
+    - [Deploying the App Using Git Clone](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#deploying-the-app-using-scp-or-git-clone)
+    - [Setting Up a Reverse Proxy with NGINX](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#setting-up-a-reverse-proxy-with-nginx)
+    - [Managing the Application with PM2](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#managing-the-application-with-pm2)
+    - [Creating the Second VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#creating-the-second-vm)
+    - [Setting Up Network Security Groups (NSGs)](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Sparta-Application-VM#setting-up-network-security-groups-nsgs)
+5. [**Building the Database Layer**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#setting-up-the-database-vm)
+    - [Creating the Database VM](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#creating-the-database-vm)
+    - [Installing and Configuring MongoDB](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Deploying-The-Database-VM#installing-and-configuring-mongodb)
+6. [**Connecting Application and Database Layers**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Joining-The-VMs-Together#connecting-the-application-vm-to-the-database-vm)
+7. [**Implementing Auto-Scaling**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#creating-a-virtual-machine-scale-set)
+    - [Why Use a Virtual Machine Scale Set?](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#why-use-a-virtual-machine-scale-set)
+    - [Parameters File Overview](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#parameters-file-overview)
+    - [Step-by-Step Guide to Creating the VM Scale Set](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#step-by-step-guide-to-creating-the-vm-scale-set)
+    - [Verifying the VM Scale Set Deployment](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Auto-Scaling-The-VMs#verifying-the-vm-scale-set-deployment)
+8. [**Automating Deployment**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#automating-deployment-with-user-data-scripts)
+    - [Purpose and Benefits](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#purpose)
+    - [Creating Deployment Scripts](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Automating-Setup-And-Deployment#creating-thesparta-app-first-deployshscript)
+9. [**Backup and Recovery**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Backup-The-VMs#creating-and-using-vm-images)
+10. [**Maintenance and Best Practices**](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#best-practices-for-deleting-vms)
+    - [Deletion Steps](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#deletion-steps)
+    - [Additional Tips](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Maintanence#additional-tips)
 
+## 🏗️ Architecture Overview
 
-##  Getting Started
+This project implements a classic 2-tier architecture:
 
-To begin using this guide, navigate through the Table of Contents above. Each section is designed to build upon the previous one, ensuring a logical and comprehensive learning path.
+```
+┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│                 │     │                 │     │                 │
+│    Internet     │────▶│  Application    │────▶│    Database     │
+│                 │     │     Layer       │     │     Layer       │
+│                 │     │                 │     │                 │
+└─────────────────┘     └─────────────────┘     └─────────────────┘
+                        (Node.js + NGINX)        (MongoDB)
+```
 
-###  How to Use This Wiki
+- **Application Layer**: Handles HTTP requests, runs business logic, and serves the user interface
+- **Database Layer**: Stores and manages application data securely
 
-1. **Start with Prerequisites:** Ensure you have all the necessary accounts, access rights, and tools installed.
-2. **Understand Key Concepts:** Familiarize yourself with the fundamental technologies and services involved.
-3. **Follow Step-by-Step Instructions:** Deploy VMs, configure networking, set up databases, and more with detailed guidance.
-4. **Implement Best Practices:** Learn recommended strategies for security, scalability, and maintenance.
-5. **Troubleshoot and Optimize:** Utilize the sections on health monitoring and auto-repairs to maintain a robust deployment.
+When we implement auto-scaling, the architecture expands to:
 
-##  Tools and Technologies
+```
+                          ┌─────────────────┐
+                          │                 │
+                          │  Load Balancer  │
+                          │                 │
+                          └────────┬────────┘
+                                   │
+                                   ▼
+           ┌───────────────────────────────────────────┐
+           │                                           │
+           │          Virtual Machine Scale Set        │
+           │                                           │
+┌──────────┴──────────┐ ┌──────────┬──────────┐ ┌─────┴──────────────┐
+│                     │ │                     │ │                     │
+│   Application VM 1  │ │   Application VM 2  │ │   Application VM 3  │
+│                     │ │                     │ │                     │
+└──────────┬──────────┘ └──────────┬──────────┘ └──────────┬──────────┘
+           │                       │                       │
+           └───────────────────────┼───────────────────────┘
+                                   │
+                                   ▼
+                          ┌─────────────────┐
+                          │                 │
+                          │   Database VM   │
+                          │                 │
+                          └─────────────────┘
+```
 
-- **Azure Virtual Machines:** Scalable computing resources in the cloud.
-- **Git & GitHub:** Version control and collaboration platform.
-- **NGINX:** High-performance web server and reverse proxy.
-- **MongoDB:** NoSQL database for flexible data storage.
-- **PM2:** Production-grade process manager for Node.js applications.
+## 🚶‍♂️ How to Use This Guide
+
+### For Beginners
+
+If you're new to cloud deployment or Azure:
+
+1. **Start with the Basics**: Read through the [Understanding Key Concepts](https://github.com/stravos97/tech501-week2-app-deploy-scripts/wiki/Understanding-Key-Concepts) section first to familiarize yourself with the technologies.
+2. **Follow in Order**: Work through each section in sequence - the guide builds concepts progressively.
+3. **Take Your Time**: Don't rush through the steps. Make sure you understand what each command does before moving on.
+4. **Look for Beginner Notes**: Throughout the guide, you'll find "What This Means for Beginners" sections that explain concepts in simpler terms.
+5. **Troubleshooting**: If something doesn't work as expected, check the troubleshooting tips included in each section.
+
+### For Experienced Users
+
+If you're familiar with cloud deployments:
+
+1. **Use as Reference**: Jump directly to the sections you need.
+2. **Focus on Azure-Specific Details**: Pay special attention to Azure-specific configurations and best practices.
+3. **Automation**: Consider the automation sections to streamline your deployment process.
+
+## 🛠️ Tools and Technologies
+
+| Technology | Purpose | What You'll Learn |
+|------------|---------|------------------|
+| **Azure Virtual Machines** | Scalable computing resources in the cloud | Creating, configuring, and managing VMs |
+| **Git & GitHub** | Version control and collaboration | Cloning repositories and managing code |
+| **NGINX** | High-performance web server and reverse proxy | Setting up a reverse proxy for your application |
+| **MongoDB** | NoSQL database for flexible data storage | Installing and configuring a database server |
+| **PM2** | Production-grade process manager for Node.js | Ensuring your application runs continuously |
+| **Virtual Machine Scale Sets** | Auto-scaling solution for VMs | Implementing scalability for handling traffic spikes |
+
+## 🎯 Learning Outcomes
+
+By completing this guide, you'll be able to:
+
+- Deploy a complete 2-tier application in Azure
+- Configure networking and security for your application
+- Implement auto-scaling to handle varying loads
+- Automate deployment processes
+- Perform basic maintenance and troubleshooting
+
+Let's get started with your cloud deployment journey!
